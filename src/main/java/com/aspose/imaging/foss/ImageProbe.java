@@ -1,0 +1,102 @@
+package com.aspose.imaging.foss;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.channels.Channels;
+import java.nio.channels.SeekableByteChannel;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.Executor;
+import java.util.function.BooleanSupplier;
+import static com.aspose.imaging.foss.Binary.*;
+
+/** Reads signatures and metadata. Caller-supplied streams and channels stay open. */
+public final class ImageProbe {
+    private static final BooleanSupplier NEVER_CANCEL = () -> false;
+
+    private ImageProbe() {}
+
+    public static ImageFormat detectFormat(byte[] data) {
+        return Signatures.identify(data);
+    }
+
+    public static ImageFormat detectFormat(InputStream input) throws IOException {
+        return Signatures.identify(read(input, Signatures.PREFIX_SIZE, NEVER_CANCEL));
+    }
+
+    public static ImageFormat detectFormat(Path path) throws IOException {
+        try (InputStream input = Files.newInputStream(path)) {
+            return detectFormat(input);
+        }
+    }
+
+    public static ImageFormat detectFormat(SeekableByteChannel channel) throws IOException {
+        channel.position(0);
+        return detectFormat(Channels.newInputStream(channel));
+    }
+
+    public static ImageInfo probe(byte[] data) throws IOException {
+        return probe(new ByteArrayInputStream(data), Tiff.array(data), NEVER_CANCEL);
+    }
+
+    public static ImageInfo probe(Path path) throws IOException {
+        try (SeekableByteChannel channel = Files.newByteChannel(path)) {
+            return probe(channel);
+        }
+    }
+
+    public static ImageInfo probe(InputStream input) throws IOException {
+        return probe(input, null, NEVER_CANCEL);
+    }
+
+    public static ImageInfo probe(SeekableByteChannel channel) throws IOException {
+        return probe(channel, NEVER_CANCEL);
+    }
+
+    private static ImageInfo probe(SeekableByteChannel channel, BooleanSupplier cancel) throws IOException {
+        check(cancel);
+        channel.position(0);
+        InputStream input = Channels.newInputStream(channel);
+        return probe(input, Tiff.channel(channel, input, cancel), cancel);
+    }
+
+    private static ImageInfo probe(InputStream input, Tiff.Source random, BooleanSupplier cancel) throws IOException {
+        byte[] prefix = read(input, Signatures.PREFIX_SIZE, cancel);
+        ImageFormat format = Signatures.identify(prefix);
+        ImageInfo info = switch (format) {
+            case TIFF -> random == null ? Tiff.fromStream(prefix, input, cancel) : Tiff.probe(prefix, random, cancel);
+            case DICOM -> Dicom.probe(input, cancel);
+            default -> new ImageInfo(format);
+        };
+        check(cancel);
+        return info;
+    }
+
+    /** Probe on the supplied executor. Request cancellation via the thread-safe predicate. */
+    public static CompletionStage<ImageInfo> probeAsync(InputStream input, Executor executor, BooleanSupplier cancelled) {
+        return submit(() -> probe(input, null, cancelled), executor);
+    }
+
+    public static CompletionStage<ImageInfo> probeAsync(SeekableByteChannel channel, Executor executor,
+                                                        BooleanSupplier cancelled) {
+        return submit(() -> probe(channel, cancelled), executor);
+    }
+
+    private interface Operation {
+        ImageInfo run() throws IOException;
+    }
+
+    private static CompletionStage<ImageInfo> submit(Operation operation, Executor executor) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                return operation.run();
+            } catch (IOException e) {
+                throw new CompletionException(e);
+            }
+        }, executor).minimalCompletionStage();
+    }
+}
