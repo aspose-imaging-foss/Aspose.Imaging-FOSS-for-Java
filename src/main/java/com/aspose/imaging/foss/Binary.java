@@ -42,8 +42,9 @@ final class Binary {
             check(cancel);
             long skipped = in.skip(Math.min(count, 65536));
             if (skipped == 0) {
-                if (read(in, 1, cancel).length == 0) return false;
-                skipped = 1;
+                int batch = (int) Math.min(count, 8192);
+                if (read(in, batch, cancel).length < batch) return false;
+                skipped = batch;
             }
             count -= skipped;
         }

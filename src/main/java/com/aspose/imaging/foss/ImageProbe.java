@@ -40,7 +40,7 @@ public final class ImageProbe {
     }
 
     public static ImageInfo probe(byte[] data) throws IOException {
-        return probe(new ByteArrayInputStream(data), Tiff.array(data), NEVER_CANCEL);
+        return probe(new ByteArrayInputStream(data), RandomInput.array(data), NEVER_CANCEL);
     }
 
     public static ImageInfo probe(Path path) throws IOException {
@@ -61,10 +61,10 @@ public final class ImageProbe {
         check(cancel);
         channel.position(0);
         InputStream input = Channels.newInputStream(channel);
-        return probe(input, Tiff.channel(channel, input, cancel), cancel);
+        return probe(input, RandomInput.channel(channel, input, cancel), cancel);
     }
 
-    private static ImageInfo probe(InputStream input, Tiff.Source random, BooleanSupplier cancel) throws IOException {
+    private static ImageInfo probe(InputStream input, RandomInput random, BooleanSupplier cancel) throws IOException {
         byte[] prefix = read(input, Signatures.PREFIX_SIZE, cancel);
         ImageFormat format = Signatures.identify(prefix);
         ImageInfo info = switch (format) {
@@ -74,7 +74,14 @@ public final class ImageProbe {
             case PSD -> FixedHeaders.psd(prefix);
             case EMF -> FixedHeaders.emf(prefix);
             case WMF -> FixedHeaders.wmf(prefix);
-            case TIFF -> random == null ? Tiff.fromStream(prefix, input, cancel) : Tiff.probe(prefix, random, cancel);
+            case GIF -> Gif.probe(prefix, input, cancel);
+            case WEBP -> WebP.probe(prefix, input, cancel);
+            case ICO -> FixedHeaders.ico(prefix);
+            case TIFF, DJVU -> {
+                RandomInput.Parser parser = format == ImageFormat.TIFF ? Tiff::probe : DjVu::probe;
+                yield random == null ? RandomInput.fromStream(prefix, input, cancel, parser)
+                        : parser.probe(prefix, random, cancel);
+            }
             case DICOM -> Dicom.probe(input, cancel);
             default -> new ImageInfo(format);
         };

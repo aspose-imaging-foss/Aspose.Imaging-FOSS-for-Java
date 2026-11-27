@@ -3,56 +3,19 @@ package com.aspose.imaging.foss;
 import java.io.*;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.nio.channels.SeekableByteChannel;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Arrays;
-import java.util.HexFormat;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
-class HeaderMetadataTest {
-    @TempDir Path dir;
-
-    private static byte[] hex(String text) {
-        return HexFormat.of().parseHex(text.replace(" ", ""));
-    }
-
-    private static byte[] join(byte[]... parts) {
-        var bytes = new ByteArrayOutputStream();
-        for (byte[] part : parts) bytes.writeBytes(part);
-        return bytes.toByteArray();
-    }
-
+class HeaderMetadataTest extends ProbeInputs {
     private static final byte[] IHDR = hex("89504e470d0a1a0a 0000000d 49484452 00000017 0000000b 0802000000 00000000");
     private static final byte[] CONTROL = hex("00000008 6163544c 00000017 00000007 00000000");
     private static final byte[] IDAT = hex("00000000 49444154");
-
-    private void checkInputs(byte[] data, ImageInfo expected) throws IOException {
-        assertEquals(expected, ImageProbe.probe(data));
-        Path path = Files.write(dir.resolve("input.bin"), data);
-        assertEquals(expected, ImageProbe.probe(path));
-        try (SeekableByteChannel ch = Files.newByteChannel(path)) {
-            ch.position(data.length);
-            assertEquals(expected, ImageProbe.probeAsync(ch, Runnable::run, () -> false).toCompletableFuture().join());
-            assertTrue(ch.isOpen());
-        }
-        InputStream stream = new FilterInputStream(new ByteArrayInputStream(data)) {
-            @Override public int read(byte[] b, int off, int len) throws IOException {
-                return super.read(b, off, Math.min(len, 3));
-            }
-            @Override public long skip(long count) { return 0; }
-            @Override public boolean markSupported() { return false; }
-            @Override public void close() { fail("Closed the caller's stream"); }
-        };
-        assertEquals(expected, ImageProbe.probeAsync(stream, Runnable::run, () -> false).toCompletableFuture().join());
-    }
 
     @Test
     void pngFrameCountAndPartialHeaders() throws IOException {

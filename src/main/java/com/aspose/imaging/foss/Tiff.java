@@ -1,11 +1,6 @@
 package com.aspose.imaging.foss;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.channels.SeekableByteChannel;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
@@ -13,52 +8,9 @@ import java.util.function.BooleanSupplier;
 import static com.aspose.imaging.foss.Binary.*;
 
 final class Tiff {
-    @FunctionalInterface
-    interface Source {
-        byte[] readAt(long offset, int size) throws IOException;
-    }
-
     private Tiff() {}
 
-    static Source array(byte[] bytes) {
-        return (offset, size) -> offset >= bytes.length ? new byte[0]
-                : Arrays.copyOfRange(bytes, (int) offset, (int) Math.min(offset + size, bytes.length));
-    }
-
-    static Source channel(SeekableByteChannel channel, InputStream in, BooleanSupplier cancel) {
-        return (offset, size) -> {
-            check(cancel);
-            if (offset >= channel.size()) return new byte[0];
-            channel.position(offset);
-            return read(in, size, cancel);
-        };
-    }
-
-    static ImageInfo fromStream(byte[] prefix, InputStream in, BooleanSupplier cancel) throws IOException {
-        // IFDs and sample arrays may point backwards. Keep large forward-only inputs off the heap.
-        Path temp = Files.createTempFile("imaging-tiff-", ".tmp");
-        try {
-            try (OutputStream out = Files.newOutputStream(temp)) {
-                out.write(prefix);
-                byte[] buffer = new byte[65536];
-                while (true) {
-                    check(cancel);
-                    int n = in.read(buffer);
-                    check(cancel);
-                    if (n < 0) break;
-                    if (n == 0) throw new IOException("Stream made no progress");
-                    out.write(buffer, 0, n);
-                }
-            }
-            try (SeekableByteChannel file = Files.newByteChannel(temp)) {
-                return probe(prefix, channel(file, java.nio.channels.Channels.newInputStream(file), cancel), cancel);
-            }
-        } finally {
-            Files.deleteIfExists(temp);
-        }
-    }
-
-    static ImageInfo probe(byte[] header, Source source, BooleanSupplier cancel) throws IOException {
+    static ImageInfo probe(byte[] header, RandomInput source, BooleanSupplier cancel) throws IOException {
         boolean big = header[0] == 'M';
         long offset = u32(Arrays.copyOf(header, 8), 4, big);
         Set<Long> visited = new HashSet<>();
@@ -89,7 +41,7 @@ final class Tiff {
         return new ImageInfo(ImageFormat.TIFF, width, height, depth, ImageInfo.positive(visited.size()));
     }
 
-    private static Integer firstValue(byte[] entry, Source source, boolean big) throws IOException {
+    private static Integer firstValue(byte[] entry, RandomInput source, boolean big) throws IOException {
         int size = switch (u16(entry, 2, big)) {
             case 3 -> 2; // SHORT
             case 4 -> 4; // LONG

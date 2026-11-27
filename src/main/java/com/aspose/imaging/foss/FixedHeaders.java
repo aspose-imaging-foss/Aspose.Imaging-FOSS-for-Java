@@ -6,6 +6,16 @@ import static com.aspose.imaging.foss.ImageInfo.positive;
 final class FixedHeaders {
     private FixedHeaders() {}
 
+    static ImageInfo ico(byte[] header) {
+        if (header.length < 14) return new ImageInfo(ImageFormat.ICO);
+        int count = u16(header, 4, false);
+        if (count == 0) return new ImageInfo(ImageFormat.ICO);
+        int width = header[6] & 255;
+        int height = header[7] & 255;
+        return new ImageInfo(ImageFormat.ICO, width == 0 ? 256 : width, height == 0 ? 256 : height,
+                positive(u16(header, 12, false)), count);
+    }
+
     static ImageInfo bmp(byte[] header) {
         if (u32(header, 14, false) == 12) {
             if (header.length < 26) return new ImageInfo(ImageFormat.BMP);

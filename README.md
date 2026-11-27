@@ -6,7 +6,7 @@ A Java 17+ port of the Aspose.Imaging.Foss C# image header library. The referenc
 
 `ImageProbe.detectFormat` identifies PNG (including APNG), JPEG, GIF, BMP, WebP, ICO, TIFF, PSD, EMF, WMF, DICOM, DjVu, AVIF and HEIC from the first 132 bytes or fewer. An unrecognized signature returns `ImageFormat.UNKNOWN`.
 
-`ImageProbe.probe` returns an `ImageInfo` record. Eight formats expose metadata as shown below. GIF, WebP, ICO, DjVu, AVIF and HEIC currently return their format and null metadata fields.
+`ImageProbe.probe` returns an `ImageInfo` record. Twelve formats expose metadata as shown below. AVIF and HEIC currently return their format and null metadata fields.
 
 | Format | Available metadata |
 | --- | --- |
@@ -16,6 +16,10 @@ A Java 17+ port of the Aspose.Imaging.Foss C# image header library. The referenc
 | PSD | Dimensions and per-channel bit depth from the file header. |
 | EMF | Pixel dimensions calculated from the inclusive device-space bounding rectangle. |
 | WMF | Pixel dimensions of placeable metafiles at 96 DPI. Standard WMF files report only the format. |
+| GIF | Logical screen dimensions and the number of complete image descriptors encountered. |
+| WebP | Canvas dimensions for VP8, VP8L and VP8X. Static images report one frame. Animated files report the number of frame chunks in a complete, correctly ordered RIFF container. |
+| ICO | Width, height and bit depth of the first directory entry, plus the number of images declared in the directory. |
+| DjVu | Page dimensions from INFO. Single pages report one frame. Complete bundled documents count inline pages, excluding dictionaries and thumbnails. Indirect documents have an unknown page count. |
 | TIFF | First-page dimensions, bits per sample from the first channel, and the page count from the IFD chain. Both byte orders and out-of-line values are supported. |
 | DICOM | Width from Columns, height from Rows, and bit depth from BitsAllocated. Supports implicit VR little endian and explicit VR in either byte order. Pixel data is never decoded. |
 
@@ -32,7 +36,7 @@ System.out.println(image.width() + " x " + image.height());
 System.out.println(image.frameCount());
 ```
 
-Paths and seekable channels are read from the beginning. Input streams start at their current position. Caller-owned streams and channels stay open. For TIFF, use a path, seekable channel or byte array for direct access to the directories. TIFF input from a forward-only stream is copied to a temporary file, which is deleted when probing finishes or fails. PNG, JPEG and DICOM input is read sequentially.
+Paths and seekable channels are read from the beginning. Input streams start at their current position. Caller-owned streams and channels stay open. For TIFF and DjVu, paths, seekable channels and byte arrays allow direct access to directories and chunks. Forward-only streams for these two formats are copied to a temporary file that is deleted after probing. GIF, WebP, PNG, JPEG and DICOM are read sequentially.
 
 ## Cooperative cancellation
 
@@ -48,6 +52,6 @@ From the project root, run `mvn verify` with Maven 3.9+ and JDK 17+. The JAR is 
 
 1. **Complete.** Public result model, detection for all 14 formats, TIFF and DICOM metadata, forward-only TIFF input, and cooperative cancellation during DICOM reads.
 2. **Complete.** Ported PNG/APNG, JPEG, BMP, PSD, EMF and WMF metadata. Verified dimensions, bit depth and frame counts against the C# reference.
-3. **Next.** Port GIF, WebP, ICO and DjVu metadata, including animation frames and bundled pages.
-4. Port AVIF and HEIC primary image selection, including property associations and fallback dimensions.
+3. **Complete.** Ported GIF, WebP, ICO and DjVu metadata, including animation frames and bundled pages.
+4. **Next.** Port AVIF and HEIC primary image selection, including property associations and fallback dimensions.
 5. Complete the async file API, verify cancellation across all formats, and validate the packaged JAR against the C# reference corpus.
