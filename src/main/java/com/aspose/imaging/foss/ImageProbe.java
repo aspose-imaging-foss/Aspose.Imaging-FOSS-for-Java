@@ -44,8 +44,13 @@ public final class ImageProbe {
     }
 
     public static ImageInfo probe(Path path) throws IOException {
+        return probe(path, NEVER_CANCEL);
+    }
+
+    private static ImageInfo probe(Path path, BooleanSupplier cancel) throws IOException {
+        check(cancel);
         try (SeekableByteChannel channel = Files.newByteChannel(path)) {
-            return probe(channel);
+            return probe(channel, cancel);
         }
     }
 
@@ -102,6 +107,11 @@ public final class ImageProbe {
     public static CompletionStage<ImageInfo> probeAsync(SeekableByteChannel channel, Executor executor,
                                                         BooleanSupplier cancelled) {
         return submit(() -> probe(channel, cancelled), executor);
+    }
+
+    /** Open, probe and close the file on the supplied executor. Check cancellation before opening. */
+    public static CompletionStage<ImageInfo> probeAsync(Path path, Executor executor, BooleanSupplier cancelled) {
+        return submit(() -> probe(path, cancelled), executor);
     }
 
     private interface Operation {

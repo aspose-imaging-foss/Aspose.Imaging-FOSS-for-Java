@@ -41,13 +41,20 @@ Paths and seekable channels are read from the beginning. Input streams start at 
 
 ## Cooperative cancellation
 
-`probeAsync` accepts an input stream or seekable channel, a caller-supplied executor, and a cancellation predicate. For example, pass an `AtomicBoolean` as `ImageProbe.probeAsync(input, executor, cancelled::get)` and call `cancelled.set(true)` to request cancellation. Use an executor backed by a worker thread to run the probe in the background.
+`probeAsync` accepts a path, input stream or seekable channel, a caller-supplied executor, and a cancellation predicate. The path overload opens and closes the file on the supplied executor. It checks for cancellation before opening the file. Use an executor backed by a worker thread to run the probe in the background.
+
+```java
+// Given an Executor named executor:
+var cancelled = new java.util.concurrent.atomic.AtomicBoolean();
+var result = ImageProbe.probeAsync(Path.of("pages.tif"), executor, cancelled::get);
+// Call cancelled.set(true) to request cancellation.
+```
 
 Cancellation is checked before I/O and before delivering the result. An in-flight blocking read finishes before cancellation completes. The caller can reuse the input after the returned stage completes. Cancellation completes the stage exceptionally with a `CancellationException` cause. Thread interruption is unnecessary.
 
 ## Build and test
 
-From the project root, run `mvn verify` with Maven 3.9+ and JDK 17+. The JAR is written to `target/aspose-imaging-foss-0.1.0-SNAPSHOT.jar`. JUnit is used only for tests.
+From the project root, run `mvn verify` with Maven 3.9+ and JDK 17+. The JAR is written to `target/aspose-imaging-foss-0.1.0-SNAPSHOT.jar`. JUnit is used only for tests. The file probe tests use the 19 named samples from `RobustnessTests.Samples()` at the C# revision above. The sample bytes and all five expected fields are stored in `src/test/resources/reference-samples.csv`.
 
 ## Porting milestones
 
@@ -55,4 +62,4 @@ From the project root, run `mvn verify` with Maven 3.9+ and JDK 17+. The JAR is 
 2. **Complete.** Ported PNG/APNG, JPEG, BMP, PSD, EMF and WMF metadata. Verified dimensions, bit depth and frame counts against the C# reference.
 3. **Complete.** Ported GIF, WebP, ICO and DjVu metadata, including animation frames and bundled pages.
 4. **Complete.** Ported AVIF and HEIC primary image selection, including property associations and fallback dimensions.
-5. **Next.** Complete the async file API, verify cancellation across all formats, and validate the packaged JAR against the C# reference corpus.
+5. **Complete.** Added asynchronous file probing and verified cancellation and packaged JAR results across all 14 formats against the C# reference samples.
