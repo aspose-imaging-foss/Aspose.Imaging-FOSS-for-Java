@@ -25,19 +25,6 @@ final class Dicom {
         return value == 0xffff_ffffL ? -1 : value;
     }
 
-    private static boolean skip(InputStream in, long count, BooleanSupplier cancel) throws IOException {
-        while (count > 0) {
-            check(cancel);
-            long skipped = in.skip(Math.min(count, 65536));
-            if (skipped == 0) {
-                if (read(in, 1, cancel).length == 0) return false;
-                skipped = 1;
-            }
-            count -= skipped;
-        }
-        return true;
-    }
-
     static ImageInfo probe(InputStream in, BooleanSupplier cancel) throws IOException {
         String syntax = "";
         byte[] tag = read(in, 4, cancel);

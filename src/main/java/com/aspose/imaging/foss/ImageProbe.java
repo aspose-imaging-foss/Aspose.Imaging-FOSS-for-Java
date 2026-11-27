@@ -68,6 +68,12 @@ public final class ImageProbe {
         byte[] prefix = read(input, Signatures.PREFIX_SIZE, cancel);
         ImageFormat format = Signatures.identify(prefix);
         ImageInfo info = switch (format) {
+            case PNG -> Png.probe(prefix, input, cancel);
+            case JPEG -> Jpeg.probe(fromOffset(prefix, 2, input), cancel);
+            case BMP -> FixedHeaders.bmp(prefix);
+            case PSD -> FixedHeaders.psd(prefix);
+            case EMF -> FixedHeaders.emf(prefix);
+            case WMF -> FixedHeaders.wmf(prefix);
             case TIFF -> random == null ? Tiff.fromStream(prefix, input, cancel) : Tiff.probe(prefix, random, cancel);
             case DICOM -> Dicom.probe(input, cancel);
             default -> new ImageInfo(format);

@@ -10,14 +10,6 @@ final class Signatures {
 
     private Signatures() {}
 
-    private static boolean matches(byte[] data, int offset, String bytes) {
-        if (data.length - offset < bytes.length()) return false;
-        for (int i = 0; i < bytes.length(); i++) {
-            if ((data[offset + i] & 255) != bytes.charAt(i)) return false;
-        }
-        return true;
-    }
-
     static ImageFormat identify(byte[] h) {
         if (matches(h, 0, "\211PNG\r\n\032\n")) return ImageFormat.PNG;
         if (matches(h, 0, "\377\330\377")) return ImageFormat.JPEG;

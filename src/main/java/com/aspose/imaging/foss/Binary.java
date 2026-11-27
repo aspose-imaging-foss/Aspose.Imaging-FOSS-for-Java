@@ -2,6 +2,7 @@ package com.aspose.imaging.foss;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.PushbackInputStream;
 import java.util.Arrays;
 import java.util.concurrent.CancellationException;
 import java.util.function.BooleanSupplier;
@@ -25,6 +26,36 @@ final class Binary {
             used += n;
         }
         return used == size ? data : Arrays.copyOf(data, used);
+    }
+
+    /** Replay the remaining signature bytes and continue on the original stream. */
+    static InputStream fromOffset(byte[] prefix, int offset, InputStream tail) throws IOException {
+        int remaining = prefix.length - offset;
+        if (remaining <= 0) return tail;
+        PushbackInputStream input = new PushbackInputStream(tail, remaining);
+        input.unread(prefix, offset, remaining);
+        return input;
+    }
+
+    static boolean skip(InputStream in, long count, BooleanSupplier cancel) throws IOException {
+        while (count > 0) {
+            check(cancel);
+            long skipped = in.skip(Math.min(count, 65536));
+            if (skipped == 0) {
+                if (read(in, 1, cancel).length == 0) return false;
+                skipped = 1;
+            }
+            count -= skipped;
+        }
+        return true;
+    }
+
+    static boolean matches(byte[] data, int offset, String bytes) {
+        if (data.length - offset < bytes.length()) return false;
+        for (int i = 0; i < bytes.length(); i++) {
+            if ((data[offset + i] & 255) != bytes.charAt(i)) return false;
+        }
+        return true;
     }
 
     static int u16(byte[] data, int pos, boolean big) {
