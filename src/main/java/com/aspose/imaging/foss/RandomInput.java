@@ -11,8 +11,8 @@ import java.util.Arrays;
 import java.util.function.BooleanSupplier;
 import static com.aspose.imaging.foss.Binary.*;
 
-@FunctionalInterface
 interface RandomInput {
+    long length() throws IOException;
     byte[] readAt(long offset, int size) throws IOException;
 
     @FunctionalInterface
@@ -21,16 +21,28 @@ interface RandomInput {
     }
 
     static RandomInput array(byte[] bytes) {
-        return (offset, size) -> offset >= bytes.length ? new byte[0]
-                : Arrays.copyOfRange(bytes, (int) offset, (int) Math.min(offset + size, bytes.length));
+        return new RandomInput() {
+            public long length() { return bytes.length; }
+
+            public byte[] readAt(long offset, int size) {
+                if (offset >= bytes.length) return new byte[0];
+                return Arrays.copyOfRange(bytes, (int) offset, (int) Math.min(offset + size, bytes.length));
+            }
+        };
     }
 
     static RandomInput channel(SeekableByteChannel channel, InputStream in, BooleanSupplier cancel) {
-        return (offset, size) -> {
-            check(cancel);
-            if (offset >= channel.size()) return new byte[0];
-            channel.position(offset);
-            return read(in, size, cancel);
+        return new RandomInput() {
+            public long length() throws IOException {
+                check(cancel);
+                return channel.size();
+            }
+
+            public byte[] readAt(long offset, int size) throws IOException {
+                if (offset >= length()) return new byte[0];
+                channel.position(offset);
+                return read(in, size, cancel);
+            }
         };
     }
 

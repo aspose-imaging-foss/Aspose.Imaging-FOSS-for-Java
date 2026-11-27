@@ -77,16 +77,21 @@ public final class ImageProbe {
             case GIF -> Gif.probe(prefix, input, cancel);
             case WEBP -> WebP.probe(prefix, input, cancel);
             case ICO -> FixedHeaders.ico(prefix);
-            case TIFF, DJVU -> {
-                RandomInput.Parser parser = format == ImageFormat.TIFF ? Tiff::probe : DjVu::probe;
-                yield random == null ? RandomInput.fromStream(prefix, input, cancel, parser)
-                        : parser.probe(prefix, random, cancel);
-            }
+            case TIFF -> probeRandom(prefix, input, random, cancel, Tiff::probe);
+            case DJVU -> probeRandom(prefix, input, random, cancel, DjVu::probe);
+            case AVIF, HEIC -> probeRandom(prefix, input, random, cancel,
+                    (header, source, cancelled) -> Heif.probe(format, source, cancelled));
             case DICOM -> Dicom.probe(input, cancel);
-            default -> new ImageInfo(format);
+            case UNKNOWN -> new ImageInfo(format);
         };
         check(cancel);
         return info;
+    }
+
+    private static ImageInfo probeRandom(byte[] prefix, InputStream input, RandomInput random,
+                                         BooleanSupplier cancel, RandomInput.Parser parser) throws IOException {
+        return random == null ? RandomInput.fromStream(prefix, input, cancel, parser)
+                : parser.probe(prefix, random, cancel);
     }
 
     /** Probe on the supplied executor. Request cancellation via the thread-safe predicate. */
