@@ -3,14 +3,27 @@
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
-  <groupId>com.aspose.imaging.foss</groupId>
+  <groupId>org.aspose</groupId>
   <artifactId>aspose-imaging-foss</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>26.12.0</version>
   <name>Aspose.Imaging FOSS for Java</name>
-  <description>Image format detection and metadata probing in Java.</description>
+  <description>Detects image format and probes width, height, bit depth and frame count from file headers for PNG, JPEG, GIF, BMP, WebP, ICO, TIFF, PSD, EMF, WMF, DICOM, DjVu, AVIF and HEIC, without decoding pixel data.</description>
+  <url>https://github.com/aspose-imaging-foss/Aspose.Imaging-FOSS-for-Java</url>
   <licenses>
     <license><name>MIT</name><url>https://opensource.org/license/mit</url></license>
   </licenses>
+  <developers>
+    <developer>
+      <name>Aspose</name>
+      <organization>Aspose Pty Ltd</organization>
+      <organizationUrl>https://www.aspose.com/</organizationUrl>
+    </developer>
+  </developers>
+  <scm>
+    <url>https://github.com/aspose-imaging-foss/Aspose.Imaging-FOSS-for-Java</url>
+    <connection>scm:git:https://github.com/aspose-imaging-foss/Aspose.Imaging-FOSS-for-Java.git</connection>
+    <developerConnection>scm:git:https://github.com/aspose-imaging-foss/Aspose.Imaging-FOSS-for-Java.git</developerConnection>
+  </scm>
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -31,6 +44,68 @@
       <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version></plugin>
       <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.5.2</version></plugin>
       <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-jar-plugin</artifactId><version>3.4.2</version></plugin>
+
+      <!-- maven-source-plugin: generates -sources.jar required by Maven Central -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-source-plugin</artifactId>
+        <version>3.4.0</version>
+        <executions>
+          <execution>
+            <id>attach-sources</id>
+            <goals><goal>jar-no-fork</goal></goals>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!-- maven-javadoc-plugin: generates -javadoc.jar required by Maven Central -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-javadoc-plugin</artifactId>
+        <version>3.12.0</version>
+        <configuration>
+          <failOnError>false</failOnError>
+          <outputDirectory>${project.build.directory}/apidocs</outputDirectory>
+        </configuration>
+        <executions>
+          <execution>
+            <id>attach-javadocs</id>
+            <goals><goal>jar</goal></goals>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!-- maven-gpg-plugin: signs all artifacts with key E176D5CBCA1DCC62 -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-gpg-plugin</artifactId>
+        <version>3.2.8</version>
+        <configuration>
+          <keyname>E176D5CBCA1DCC62</keyname>
+          <passphraseEnvName>GPG_PASSPHRASE</passphraseEnvName>
+        </configuration>
+        <executions>
+          <execution>
+            <id>sign-artifacts</id>
+            <phase>verify</phase>
+            <goals><goal>sign</goal></goals>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!-- central-publishing-maven-plugin: uploads to Sonatype Central Portal -->
+      <!-- CRITICAL: parameter is waitUntil (NOT waitUtil — plugin silently ignores unknown keys) -->
+      <plugin>
+        <groupId>org.sonatype.central</groupId>
+        <artifactId>central-publishing-maven-plugin</artifactId>
+        <version>0.11.0</version>
+        <extensions>true</extensions>
+        <configuration>
+          <publishingServerId>central</publishingServerId>
+          <autoPublish>true</autoPublish>
+          <waitUntil>published</waitUntil>
+        </configuration>
+      </plugin>
     </plugins>
   </build>
 </project>

@@ -1,2 +1,5 @@
 /target/
 *.class
+*.asc
+.secrets
+.env.act
